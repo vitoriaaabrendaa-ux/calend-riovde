@@ -84,7 +84,8 @@ body{font-family:'Poppins',sans-serif;background:var(--bg);color:var(--text);min
 .events-section{background:var(--card);border:1.5px solid var(--border);border-radius:18px;overflow:hidden;}
 .events-body{padding:.75rem;display:flex;flex-direction:column;gap:6px;max-height:280px;overflow-y:auto;}
 .event-card{border-radius:10px;padding:10px 12px;background:#f5f0ff;border:1.5px solid var(--border);position:relative;}
-.event-card:hover .bc-del{opacity:1;}
+.event-card .bc-del{opacity:.55;background:#fff;border:1.5px solid var(--border);color:#be123c;}
+.event-card .bc-del:hover{opacity:1;background:#fff1f2;border-color:#fecdd3;}
 .ev-name{font-size:12px;font-weight:700;color:var(--text);margin-bottom:3px;}
 .ev-dates{font-size:11px;color:var(--muted);}
 .ev-profiles{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap;}
@@ -590,17 +591,29 @@ function addEvent(){
   const end=document.getElementById('ev-end').value;
   if(!name||!start||!end){toast('Preenche nome e datas! 📅');return;}
   const profiles=[...document.querySelectorAll('#tab-acontecimentos .pc.on')].map(el=>el.dataset.p);
-  const ev={id:Date.now().toString(),name,start,end,type:document.getElementById('ev-type').value,color:selectedColor,profiles,obs:document.getElementById('ev-obs').value,createdAt:new Date().toISOString()};
-  events.push(ev);
-  saveEvents();
+
+  if(editingEventId){
+    const idx=events.findIndex(e=>e.id===editingEventId);
+    if(idx>-1){
+      events[idx]={...events[idx],name,start,end,type:document.getElementById('ev-type').value,color:selectedColor,profiles,obs:document.getElementById('ev-obs').value};
+      saveEvents();
+      toast('✅ Acontecimento atualizado!');
+    }
+    editingEventId=null;
+  } else {
+    const ev={id:Date.now().toString(),name,start,end,type:document.getElementById('ev-type').value,color:selectedColor,profiles,obs:document.getElementById('ev-obs').value,createdAt:new Date().toISOString()};
+    events.push(ev);
+    saveEvents();
+    toast('🚀 Acontecimento adicionado!');
+  }
+
   document.getElementById('ev-name').value='';
   document.getElementById('ev-start').value='';
   document.getElementById('ev-end').value='';
   document.getElementById('ev-obs').value='';
-  toast('🚀 Acontecimento adicionado!');
+  document.querySelectorAll('#tab-acontecimentos .pc').forEach(el=>{el.classList.remove('on');el.querySelector('.pc-box').textContent='';});
   renderEvList();
   renderEvCal();
-  // Also re-render main calendar to show event banners
   renderCal();
 }
 
@@ -737,12 +750,36 @@ function renderEvList(){
   const profLabels={metodovde:'@metodovde',vdeconcursos:'@vdeconcursos',vicio:'@vicio'};
   list.innerHTML=events.map(ev=>`
     <div class="event-card" style="border-left:4px solid ${ev.color}">
-      <button class="bc-del" onclick="deleteEvent('${ev.id}')">✕</button>
+      <div style="position:absolute;top:8px;right:8px;display:flex;gap:5px;">
+        <button class="bc-del" style="position:static;color:var(--purple);border-color:var(--border)" onclick="editEvent('${ev.id}')">✏️</button>
+        <button class="bc-del" onclick="deleteEvent('${ev.id}')">✕</button>
+      </div>
       <div class="ev-name">${typeIcons[ev.type]||'📌'} ${ev.name}</div>
       <div class="ev-dates">📅 ${fmtDate(ev.start)} → ${fmtDate(ev.end)}</div>
       ${ev.obs?`<div style="font-size:11px;color:var(--muted);margin-top:4px">${ev.obs}</div>`:''}
       <div class="ev-profiles">${(ev.profiles||[]).map(p=>`<span class="ev-chip" style="background:${profColors[p]||'#666'}">${profLabels[p]||p}</span>`).join('')}</div>
     </div>`).join('');
+}
+
+let editingEventId=null;
+function editEvent(id){
+  const ev=events.find(e=>e.id===id);
+  if(!ev)return;
+  editingEventId=id;
+  document.getElementById('ev-name').value=ev.name;
+  document.getElementById('ev-start').value=ev.start;
+  document.getElementById('ev-end').value=ev.end;
+  document.getElementById('ev-type').value=ev.type;
+  document.querySelectorAll('.ev-color-opt').forEach(c=>{c.style.border=c.dataset.color===ev.color?'2px solid #1e0a38':'2px solid transparent';});
+  selectedColor=ev.color;
+  document.querySelectorAll('#tab-acontecimentos .pc').forEach(el=>{
+    const on=(ev.profiles||[]).includes(el.dataset.p);
+    el.classList.toggle('on',on);
+    el.querySelector('.pc-box').textContent=on?'✓':'';
+  });
+  document.getElementById('ev-obs').value=ev.obs||'';
+  document.querySelector('.add-btn[onclick="addEvent()"]')?.scrollIntoView({behavior:'smooth',block:'center'});
+  toast('✏️ Editando — altere os campos e salve');
 }
 
 function fmtDate(iso){if(!iso)return'?';const[y,m,d]=iso.split('-');return`${d}/${m}/${y}`;}
