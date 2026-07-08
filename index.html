@@ -161,6 +161,25 @@ textarea.modal-input{resize:vertical;min-height:60px;}
 .modal-save{background:var(--grad);border:none;border-radius:10px;color:#fff;font-family:'Poppins',sans-serif;font-size:13px;font-weight:700;padding:8px 22px;cursor:pointer;}
 .modal-promote{background:#f5f0ff;border:1.5px solid var(--border);border-radius:10px;color:var(--purple);font-family:'Poppins',sans-serif;font-size:12px;font-weight:700;padding:8px 14px;cursor:pointer;}
 
+/* Dashboard */
+.dash-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;}
+.dash-stat{background:var(--card);border:1.5px solid var(--border);border-radius:14px;padding:14px;text-align:center;}
+.dash-stat-num{font-size:22px;font-weight:800;color:var(--purple);}
+.dash-stat-lbl{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-top:2px;}
+.dash-card{display:flex;align-items:center;gap:10px;border:1.5px solid var(--border);border-radius:12px;padding:10px 12px;background:#faf7ff;flex-wrap:wrap;}
+.dash-card.posted{opacity:.6;background:#f0fdf4;border-color:#bbf7d0;}
+.dash-check{width:24px;height:24px;border-radius:7px;border:1.5px solid var(--border);flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;background:#fff;font-size:14px;color:#fff;transition:all .15s;}
+.dash-check.on{background:#16a34a;border-color:#16a34a;}
+.dash-body{flex:1;min-width:160px;}
+.dash-title{font-size:13px;font-weight:700;color:var(--text);line-height:1.3;}
+.dash-meta{font-size:11px;color:var(--muted);margin-top:3px;display:flex;gap:7px;flex-wrap:wrap;align-items:center;}
+.dash-chip{font-size:9px;font-weight:700;padding:2px 7px;border-radius:99px;color:#fff;}
+.dash-prod{display:flex;gap:4px;}
+.dash-prod-btn{border:1.5px solid var(--border);border-radius:8px;background:#fff;font-family:'Poppins',sans-serif;font-size:10px;font-weight:700;padding:5px 9px;cursor:pointer;color:var(--muted);}
+.dash-prod-btn.active-nativo{background:#fef3c7;border-color:#f59e0b;color:#92400e;}
+.dash-prod-btn.active-elaborado{background:#ede4ff;border-color:var(--purple);color:var(--purple);}
+.dash-empty{text-align:center;color:var(--muted2);font-size:13px;padding:2rem;}
+
 /* Toast / Loading */
 .toast{position:fixed;bottom:20px;right:20px;background:#1e0a38;color:#fff;padding:10px 18px;border-radius:12px;font-size:13px;font-weight:600;z-index:200;opacity:0;transform:translateY(8px);transition:all .22s;pointer-events:none;}
 .toast.show{opacity:1;transform:translateY(0);}
@@ -188,6 +207,7 @@ textarea.modal-input{resize:vertical;min-height:60px;}
 <div class="tabs">
   <div class="tab active" onclick="switchTab('calendario')">📅 Calendário</div>
   <div class="tab" onclick="switchTab('acontecimentos')">🚀 Acontecimentos</div>
+  <div class="tab" onclick="switchTab('dashboard')">📊 Dashboard do mês</div>
 </div>
 
 <!-- ===== TAB CALENDÁRIO ===== -->
@@ -410,6 +430,45 @@ textarea.modal-input{resize:vertical;min-height:60px;}
 </div>
 </div>
 
+<!-- ===== TAB DASHBOARD ===== -->
+<div id="tab-dashboard" style="display:none">
+<div class="shell" style="grid-template-columns:1fr;">
+  <div>
+    <div class="cal-controls" style="margin-bottom:1rem;">
+      <div class="cal-nav">
+        <button onclick="changeMonthDash(-1)">‹</button>
+        <button onclick="changeMonthDash(1)">›</button>
+      </div>
+      <select id="monthSelDash" onchange="renderDashboard()">
+        <option value="0">Janeiro</option><option value="1">Fevereiro</option>
+        <option value="2">Março</option><option value="3">Abril</option>
+        <option value="4">Maio</option><option value="5">Junho</option>
+        <option value="6">Julho</option><option value="7">Agosto</option>
+        <option value="8">Setembro</option><option value="9">Outubro</option>
+        <option value="10">Novembro</option><option value="11">Dezembro</option>
+      </select>
+      <select id="yearSelDash" onchange="renderDashboard()">
+        <option>2025</option><option selected>2026</option><option>2027</option>
+      </select>
+      <div class="spacer"></div>
+      <div class="filters">
+        <div class="filter-pill act-met" data-f="metodovde" onclick="toggleDashFilter(this)"><span class="filter-dot" style="background:var(--purple)"></span>@metodovde</div>
+        <div class="filter-pill act-vde" data-f="vdeconcursos" onclick="toggleDashFilter(this)"><span class="filter-dot" style="background:#6d2be0"></span>@vdeconcursos</div>
+        <div class="filter-pill act-vic" data-f="vicio" onclick="toggleDashFilter(this)"><span class="filter-dot" style="background:var(--pink)"></span>@vicio</div>
+        <div class="filter-pill act-col" data-f="collab" onclick="toggleDashFilter(this)"><span class="filter-dot" style="background:#0086cc"></span>Collabs</div>
+      </div>
+    </div>
+
+    <div class="dash-stats" id="dash-stats"></div>
+
+    <div class="panel" style="margin-top:1rem;">
+      <div class="panel-title">📋 Entregas do mês</div>
+      <div id="dash-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+</div>
+</div>
+
 <!-- Modal edição item -->
 <div class="modal-overlay" id="modal-overlay" onclick="closeModalOutside(event)">
   <div class="modal">
@@ -450,6 +509,22 @@ textarea.modal-input{resize:vertical;min-height:60px;}
           </select>
         </div>
       </div>
+      <div class="modal-2col">
+        <div class="modal-section">
+          <div class="modal-lbl">Produção</div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="dash-prod-btn" id="m-prod-nativo" onclick="setModalProducao('nativo')">📱 Nativo</button>
+            <button type="button" class="dash-prod-btn" id="m-prod-elaborado" onclick="setModalProducao('elaborado')">🎬 Elaborado</button>
+          </div>
+        </div>
+        <div class="modal-section">
+          <div class="modal-lbl">Status</div>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding-top:6px;">
+            <input type="checkbox" id="m-posted" style="width:18px;height:18px;">
+            <span style="font-size:13px;font-weight:600;color:var(--text)">✅ Já foi postado</span>
+          </label>
+        </div>
+      </div>
       <div class="modal-section">
         <div class="modal-lbl">Título</div>
         <textarea class="modal-input" id="m-title" rows="2"></textarea>
@@ -485,13 +560,17 @@ let items=[], events=[], editingId=null;
 let currentType='ideia';
 let selectedColor='#7c3aed';
 let activeFilters=new Set(['metodovde','vdeconcursos','vicio','collab']);
+let activeDashFilters=new Set(['metodovde','vdeconcursos','vicio','collab']);
+let modalProducao='elaborado';
 
 const today=new Date();
 let viewMonth=today.getMonth(), viewYear=today.getFullYear();
 let viewMonthEv=today.getMonth(), viewYearEv=today.getFullYear();
+let viewMonthDash=today.getMonth(), viewYearDash=today.getFullYear();
 
 document.getElementById('monthSel').value=viewMonth;
 document.getElementById('monthSelEv').value=viewMonthEv;
+document.getElementById('monthSelDash').value=viewMonthDash;
 
 // Select first color
 document.querySelector('.ev-color-opt').style.border='2px solid #1e0a38';
@@ -509,22 +588,54 @@ async function loadItems(){
   showLoad(true);
   try{
     const data=await supaFetch('items?order=created_at.asc');
-    items=data.map(r=>({id:r.id,type:r.type,date:r.date,channel:r.channel,format:r.format,place:r.place,title:r.title,hook:r.hook||'',dev:r.dev||'',roteiro:r.roteiro||'',cta:r.cta||'',refs:r.refs||'',createdAt:r.created_at}));
+    items=data.map(r=>({id:r.id,type:r.type,date:r.date,channel:r.channel,format:r.format,place:r.place,title:r.title,hook:r.hook||'',dev:r.dev||'',roteiro:r.roteiro||'',cta:r.cta||'',refs:r.refs||'',producao:r.producao||'elaborado',posted:!!r.posted,createdAt:r.created_at}));
   }catch(e){items=JSON.parse(localStorage.getItem(ITEMS_KEY)||'[]');}
-  // Load events from localStorage for now
-  events=JSON.parse(localStorage.getItem(EVENTS_KEY)||'[]');
+
+  // ── Acontecimentos: agora sincronizados de verdade com o Supabase ──
+  try{
+    const evData=await supaFetch('events?order=created_at.asc');
+    events=evData.map(r=>({id:r.id,name:r.name,start:r.start_date,end:r.end_date,type:r.type,color:r.color,profiles:r.profiles||[],obs:r.obs||'',createdAt:r.created_at}));
+
+    // Migração automática: qualquer acontecimento que só existia no localStorage
+    // deste navegador (feito antes da correção) é enviado pro Supabase agora,
+    // sem apagar nada do que já estava salvo no banco.
+    const localEvents=JSON.parse(localStorage.getItem(EVENTS_KEY)||'[]');
+    const existingIds=new Set(events.map(e=>e.id));
+    const toMigrate=localEvents.filter(e=>!existingIds.has(e.id));
+    for(const ev of toMigrate){
+      await syncEventAdd(ev);
+      events.push(ev);
+    }
+    if(toMigrate.length)saveEvents();
+  }catch(e){
+    // Se o Supabase falhar (ex: tabela ainda não criada), cai no localStorage
+    // pra não perder nada visualmente, mas os dados continuam sem sincronizar.
+    events=JSON.parse(localStorage.getItem(EVENTS_KEY)||'[]');
+  }
+
   showLoad(false);
   render();
 }
 
 async function syncAdd(item){
-  try{await supaFetch('items','POST',{id:item.id,type:item.type,date:item.date||null,channel:item.channel,format:item.format,place:item.place,title:item.title,hook:item.hook||'',dev:item.dev||'',roteiro:item.roteiro||'',cta:item.cta||'',refs:item.refs||''});}catch(e){}
+  try{await supaFetch('items','POST',{id:item.id,type:item.type,date:item.date||null,channel:item.channel,format:item.format,place:item.place,title:item.title,hook:item.hook||'',dev:item.dev||'',roteiro:item.roteiro||'',cta:item.cta||'',refs:item.refs||'',producao:item.producao||'elaborado',posted:!!item.posted});}catch(e){}
 }
 async function syncUpdate(item){
-  try{await supaFetch('items?id=eq.'+item.id,'PATCH',{type:item.type,date:item.date||null,channel:item.channel,format:item.format,place:item.place,title:item.title,hook:item.hook||'',dev:item.dev||'',roteiro:item.roteiro||'',cta:item.cta||'',refs:item.refs||'',updated_at:new Date().toISOString()});}catch(e){}
+  try{await supaFetch('items?id=eq.'+item.id,'PATCH',{type:item.type,date:item.date||null,channel:item.channel,format:item.format,place:item.place,title:item.title,hook:item.hook||'',dev:item.dev||'',roteiro:item.roteiro||'',cta:item.cta||'',refs:item.refs||'',producao:item.producao||'elaborado',posted:!!item.posted,updated_at:new Date().toISOString()});}catch(e){}
 }
 async function syncDelete(id){
   try{await supaFetch('items?id=eq.'+id,'DELETE');}catch(e){}
+}
+
+// ── Sincronização dos acontecimentos com o Supabase ──
+async function syncEventAdd(ev){
+  try{await supaFetch('events','POST',{id:ev.id,name:ev.name,start_date:ev.start||null,end_date:ev.end||null,type:ev.type,color:ev.color,profiles:ev.profiles||[],obs:ev.obs||''});}catch(e){}
+}
+async function syncEventUpdate(ev){
+  try{await supaFetch('events?id=eq.'+ev.id,'PATCH',{name:ev.name,start_date:ev.start||null,end_date:ev.end||null,type:ev.type,color:ev.color,profiles:ev.profiles||[],obs:ev.obs||'',updated_at:new Date().toISOString()});}catch(e){}
+}
+async function syncEventDelete(id){
+  try{await supaFetch('events?id=eq.'+id,'DELETE');}catch(e){}
 }
 
 function saveLocal(){localStorage.setItem(ITEMS_KEY,JSON.stringify(items));}
@@ -532,10 +643,12 @@ function saveEvents(){localStorage.setItem(EVENTS_KEY,JSON.stringify(events));}
 
 // ── Tabs ──
 function switchTab(tab){
-  document.querySelectorAll('.tab').forEach((t,i)=>{t.classList.toggle('active',['calendario','acontecimentos'][i]===tab);});
+  document.querySelectorAll('.tab').forEach((t,i)=>{t.classList.toggle('active',['calendario','acontecimentos','dashboard'][i]===tab);});
   document.getElementById('tab-calendario').style.display=tab==='calendario'?'block':'none';
   document.getElementById('tab-acontecimentos').style.display=tab==='acontecimentos'?'block':'none';
+  document.getElementById('tab-dashboard').style.display=tab==='dashboard'?'block':'none';
   if(tab==='acontecimentos'){renderEvList();renderEvCal();}
+  if(tab==='dashboard'){renderDashboard();}
 }
 
 // ── Type toggle ──
@@ -561,7 +674,7 @@ function addItem(){
   const title=document.getElementById('f-title').value.trim();
   if(!title){toast('Escreve o título! ✏️');return;}
   if(currentType==='batido'&&!document.getElementById('f-date').value){toast('Seleciona a data! 📅');return;}
-  const item={id:Date.now().toString(),type:currentType,date:currentType==='batido'?document.getElementById('f-date').value:null,channel:document.getElementById('f-channel').value,format:document.getElementById('f-format').value,place:currentType==='batido'?document.getElementById('f-place').value:'Feed',title,hook:'',dev:'',roteiro:'',cta:'',refs:'',createdAt:new Date().toISOString()};
+  const item={id:Date.now().toString(),type:currentType,date:currentType==='batido'?document.getElementById('f-date').value:null,channel:document.getElementById('f-channel').value,format:document.getElementById('f-format').value,place:currentType==='batido'?document.getElementById('f-place').value:'Feed',title,hook:'',dev:'',roteiro:'',cta:'',refs:'',producao:'elaborado',posted:false,createdAt:new Date().toISOString()};
   items.push(item);
   saveLocal();
   syncAdd(item);
@@ -597,6 +710,7 @@ function addEvent(){
     if(idx>-1){
       events[idx]={...events[idx],name,start,end,type:document.getElementById('ev-type').value,color:selectedColor,profiles,obs:document.getElementById('ev-obs').value};
       saveEvents();
+      syncEventUpdate(events[idx]);
       toast('✅ Acontecimento atualizado!');
     }
     editingEventId=null;
@@ -604,6 +718,7 @@ function addEvent(){
     const ev={id:Date.now().toString(),name,start,end,type:document.getElementById('ev-type').value,color:selectedColor,profiles,obs:document.getElementById('ev-obs').value,createdAt:new Date().toISOString()};
     events.push(ev);
     saveEvents();
+    syncEventAdd(ev);
     toast('🚀 Acontecimento adicionado!');
   }
 
@@ -621,6 +736,7 @@ function deleteEvent(id){
   if(!confirm('Excluir este acontecimento?'))return;
   events=events.filter(e=>e.id!==id);
   saveEvents();
+  syncEventDelete(id);
   renderEvList();
   renderEvCal();
   renderCal();
@@ -723,7 +839,7 @@ function renderCal(){
         <div class="cal-day-body">
           ${evBanners}
           <div class="drop-zone" ondragover="dragOver(event,'${iso}')" ondragleave="dragLeave(event)" ondrop="drop(event,'${iso}')">
-            ${dayItems.length?dayItems.map(item=>`<div class="cal-card ${cardClass(item)}" onclick="openModal('${item.id}')"><div class="cc-fmt">${item.format}</div><div class="cc-ch">${channelLabel(item.channel)}</div><div class="cc-title">${item.title}</div></div>`).join(''):'<div class="cal-empty">—</div>'}
+            ${dayItems.length?dayItems.map(item=>`<div class="cal-card ${cardClass(item)}" onclick="openModal('${item.id}')" style="${item.posted?'opacity:.55':''}"><div style="display:flex;justify-content:space-between;align-items:center;gap:4px;"><div class="cc-fmt">${item.format} ${(item.producao||'elaborado')==='nativo'?'📱':'🎬'}</div>${item.posted?'<span style="font-size:10px">✅</span>':''}</div><div class="cc-ch">${channelLabel(item.channel)}</div><div class="cc-title">${item.title}</div></div>`).join(''):'<div class="cal-empty">—</div>'}
           </div>
         </div>`;
       wk.appendChild(cell);day++;
@@ -842,7 +958,17 @@ function openModal(id){
   document.getElementById('m-cta').value=item.cta||'';
   document.getElementById('m-refs').value=item.refs||'';
   document.getElementById('m-promote').style.display=item.type==='ideia'?'block':'none';
+  modalProducao=item.producao||'elaborado';
+  document.getElementById('m-prod-nativo').classList.toggle('active-nativo',modalProducao==='nativo');
+  document.getElementById('m-prod-elaborado').classList.toggle('active-elaborado',modalProducao==='elaborado');
+  document.getElementById('m-posted').checked=!!item.posted;
   document.getElementById('modal-overlay').classList.add('open');
+}
+
+function setModalProducao(val){
+  modalProducao=val;
+  document.getElementById('m-prod-nativo').classList.toggle('active-nativo',val==='nativo');
+  document.getElementById('m-prod-elaborado').classList.toggle('active-elaborado',val==='elaborado');
 }
 
 function closeModal(){document.getElementById('modal-overlay').classList.remove('open');editingId=null;}
@@ -853,8 +979,8 @@ function saveItem(){
   const idx=items.findIndex(i=>i.id===editingId);if(idx===-1)return;
   const title=document.getElementById('m-title').value.trim();
   if(!title){toast('Título não pode ser vazio');return;}
-  items[idx]={...items[idx],channel:document.getElementById('m-channel').value,date:document.getElementById('m-date').value||null,format:document.getElementById('m-format').value,place:document.getElementById('m-place').value,title,hook:document.getElementById('m-hook').value,dev:document.getElementById('m-dev').value,roteiro:document.getElementById('m-roteiro').value,cta:document.getElementById('m-cta').value,refs:document.getElementById('m-refs').value};
-  saveLocal();syncUpdate(items[idx]);closeModal();toast('✅ Salvo!');render();
+  items[idx]={...items[idx],channel:document.getElementById('m-channel').value,date:document.getElementById('m-date').value||null,format:document.getElementById('m-format').value,place:document.getElementById('m-place').value,title,hook:document.getElementById('m-hook').value,dev:document.getElementById('m-dev').value,roteiro:document.getElementById('m-roteiro').value,cta:document.getElementById('m-cta').value,refs:document.getElementById('m-refs').value,producao:modalProducao,posted:document.getElementById('m-posted').checked};
+  saveLocal();syncUpdate(items[idx]);closeModal();toast('✅ Salvo!');render();if(document.getElementById('tab-dashboard').style.display==='block')renderDashboard();
 }
 
 function promoteItem(){
@@ -879,6 +1005,84 @@ function quickDelete(id){
   if(!confirm('Excluir esta ideia?'))return;
   items=items.filter(i=>i.id!==id);
   saveLocal();syncDelete(id);toast('🗑 Excluído');render();
+}
+
+// ── Dashboard do mês ──
+function toggleDashFilter(el){
+  const f=el.dataset.f;
+  const cls={'metodovde':'act-met','vdeconcursos':'act-vde','vicio':'act-vic','collab':'act-col'}[f];
+  if(activeDashFilters.has(f)){activeDashFilters.delete(f);el.classList.remove(cls);el.style.opacity='.4';}
+  else{activeDashFilters.add(f);el.classList.add(cls);el.style.opacity='';}
+  renderDashboard();
+}
+
+function changeMonthDash(dir){
+  let m=parseInt(document.getElementById('monthSelDash').value)+dir;
+  let y=parseInt(document.getElementById('yearSelDash').value);
+  if(m<0){m=11;y--;}if(m>11){m=0;y++;}
+  document.getElementById('monthSelDash').value=m;
+  document.getElementById('yearSelDash').value=y;
+  renderDashboard();
+}
+
+function renderDashboard(){
+  const month=parseInt(document.getElementById('monthSelDash').value);
+  const year=parseInt(document.getElementById('yearSelDash').value);
+  viewMonthDash=month;viewYearDash=year;
+  const monthStr=`${year}-${String(month+1).padStart(2,'0')}`;
+  const monthItems=items.filter(i=>i.type==='batido'&&i.date&&i.date.startsWith(monthStr)&&activeDashFilters.has(filterKey(i.channel)));
+  monthItems.sort((a,b)=>a.date.localeCompare(b.date));
+
+  const total=monthItems.length;
+  const postados=monthItems.filter(i=>i.posted).length;
+  const pendentes=total-postados;
+  const nativos=monthItems.filter(i=>(i.producao||'elaborado')==='nativo').length;
+  const elaborados=total-nativos;
+
+  document.getElementById('dash-stats').innerHTML=`
+    <div class="dash-stat"><div class="dash-stat-num">${total}</div><div class="dash-stat-lbl">Total no mês</div></div>
+    <div class="dash-stat"><div class="dash-stat-num" style="color:#16a34a">${postados}</div><div class="dash-stat-lbl">Postados</div></div>
+    <div class="dash-stat"><div class="dash-stat-num" style="color:#f59e0b">${pendentes}</div><div class="dash-stat-lbl">Pendentes</div></div>
+    <div class="dash-stat"><div class="dash-stat-num">${nativos}</div><div class="dash-stat-lbl">📱 Nativo</div></div>
+    <div class="dash-stat"><div class="dash-stat-num">${elaborados}</div><div class="dash-stat-lbl">🎬 Elaborado</div></div>
+  `;
+
+  const list=document.getElementById('dash-list');
+  if(!monthItems.length){list.innerHTML='<div class="dash-empty">Nenhuma entrega agendada nesse mês (com esses filtros).</div>';return;}
+  list.innerHTML=monthItems.map(item=>{
+    const prod=item.producao||'elaborado';
+    return `
+    <div class="dash-card ${item.posted?'posted':''}">
+      <div class="dash-check ${item.posted?'on':''}" onclick="toggleDashPosted('${item.id}')">${item.posted?'✓':''}</div>
+      <div class="dash-body">
+        <div class="dash-title">${item.title}</div>
+        <div class="dash-meta">
+          <span class="dash-chip" style="background:${channelColor(item.channel)}">${channelLabel(item.channel)}</span>
+          <span>${fmtDate(item.date)}</span>
+          <span>${item.format}</span>
+        </div>
+      </div>
+      <div class="dash-prod">
+        <button class="dash-prod-btn ${prod==='nativo'?'active-nativo':''}" onclick="setItemProducao('${item.id}','nativo')">📱 Nativo</button>
+        <button class="dash-prod-btn ${prod==='elaborado'?'active-elaborado':''}" onclick="setItemProducao('${item.id}','elaborado')">🎬 Elaborado</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleDashPosted(id){
+  const idx=items.findIndex(i=>i.id===id);if(idx===-1)return;
+  items[idx].posted=!items[idx].posted;
+  saveLocal();syncUpdate(items[idx]);
+  renderDashboard();renderCal();
+  toast(items[idx].posted?'✅ Marcado como postado!':'↩️ Desmarcado');
+}
+
+function setItemProducao(id,val){
+  const idx=items.findIndex(i=>i.id===id);if(idx===-1)return;
+  items[idx].producao=val;
+  saveLocal();syncUpdate(items[idx]);
+  renderDashboard();renderCal();
 }
 
 function showLoad(v){document.getElementById('loading').classList.toggle('show',v);}
